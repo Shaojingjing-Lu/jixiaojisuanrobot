@@ -13,6 +13,18 @@ python run.py
 
 数据保存在 `instance/salary.db`（SQLite），首次启动自动建库。生产部署请通过环境变量设置 `SECRET_KEY`，并用 WSGI 服务器（如 gunicorn）运行 `app:create_app()`。
 
+### 部署到 Vercel
+
+仓库已包含 `pyproject.toml`（`[tool.vercel] entrypoint = "run:app"`），导入仓库即可直接部署。
+
+⚠️ **重要限制**：Vercel 为 Serverless 环境，文件系统不持久——系统会自动把 SQLite 放到 `/tmp/salary.db`，但**每次冷启动/重新部署后数据会清空**，仅适合演示试用。正式使用请选择其一：
+
+1. 部署到普通服务器/容器（数据持久保存在 `instance/salary.db`），推荐；
+2. 在 Vercel 环境变量中配置 `DATABASE` 指向挂载的持久存储；
+3. 后续迭代接入托管数据库（如 Supabase Postgres，开发文档第 11 章推荐方案）。
+
+同时建议在 Vercel 项目设置中配置 `SECRET_KEY` 环境变量，否则多实例间登录会话不互通。
+
 ## 系统角色与权限
 
 | 角色 | 权限 |
