@@ -74,6 +74,7 @@ CREATE TABLE IF NOT EXISTS perf_supervisor (
     fail_rate REAL NOT NULL DEFAULT 0,         -- 挂科率
     high_score_rate REAL NOT NULL DEFAULT 0,
     high_score_count REAL NOT NULL DEFAULT 0,
+    after_sale_count REAL DEFAULT 0,           -- 产品部责任售后条数
     note TEXT DEFAULT '',
     UNIQUE(month, employee_name)
 );
@@ -109,9 +110,11 @@ CREATE TABLE IF NOT EXISTS salary_results (
     reward REAL NOT NULL DEFAULT 0,           -- 奖励
     deduction REAL NOT NULL DEFAULT 0,        -- 扣款
     gross REAL NOT NULL DEFAULT 0,            -- 应发工资
+    adjustment REAL NOT NULL DEFAULT 0,       -- 复核时手动调整金额
+    adjustment_reason TEXT DEFAULT '',        -- 调整原因
     detail_json TEXT NOT NULL DEFAULT '[]',   -- 明细分项
     flags TEXT DEFAULT '',                    -- 异常提示
-    status TEXT NOT NULL DEFAULT '待复核',     -- 待复核/已核算/已发放
+    status TEXT NOT NULL DEFAULT '待复核',     -- 待复核/已复核/已核算/已发放
     calculated_at TEXT DEFAULT (datetime('now', 'localtime')),
     UNIQUE(month, employee_id)
 );
@@ -137,10 +140,23 @@ def close_db(e=None):
         db.close()
 
 
+# 旧库升级：新增列的兼容迁移（列已存在时忽略报错）
+MIGRATIONS = [
+    "ALTER TABLE perf_supervisor ADD COLUMN after_sale_count REAL DEFAULT 0",
+    "ALTER TABLE salary_results ADD COLUMN adjustment REAL NOT NULL DEFAULT 0",
+    "ALTER TABLE salary_results ADD COLUMN adjustment_reason TEXT DEFAULT ''",
+]
+
+
 def init_db(app):
     os.makedirs(os.path.dirname(app.config["DATABASE"]), exist_ok=True)
     with sqlite3.connect(app.config["DATABASE"]) as db:
         db.executescript(SCHEMA)
+        for sql in MIGRATIONS:
+            try:
+                db.execute(sql)
+            except sqlite3.OperationalError:
+                pass
         cur = db.execute("SELECT COUNT(*) FROM users")
         if cur.fetchone()[0] == 0:
             db.execute(

@@ -60,6 +60,7 @@ IMPORT_SPECS = {
             ("挂科率", "fail_rate", "pct", True),
             ("高分率", "high_score_rate", "pct", True),
             ("高分单数", "high_score_count", "num", True),
+            ("售后责任条数", "after_sale_count", "num", False),
             ("备注", "note", "str", False),
         ],
     },
@@ -163,18 +164,39 @@ def parse_import(kind, file_stream):
     return rows, errors
 
 
-def save_import(db, kind, rows):
-    """按 (月份, 员工姓名) 覆盖写入，支持重复导入修正数据。返回写入行数。"""
+def find_duplicates(db, kind, rows):
+    """返回库中已存在的 (月份, 员工姓名) 集合，用于导入前提示覆盖/跳过。"""
+    spec = IMPORT_SPECS[kind]
+    dups = set()
+    for r in rows:
+        hit = db.execute(
+            f"SELECT 1 FROM {spec['table']} WHERE month = ? AND employee_name = ?",
+            (r["month"], r["employee_name"])).fetchone()
+        if hit:
+            dups.add((r["month"], r["employee_name"]))
+    return dups
+
+
+def save_import(db, kind, rows, overwrite=True):
+    """写入导入数据。overwrite=True 时同 (月份, 员工姓名) 覆盖，否则跳过已存在记录。
+    返回 (写入行数, 跳过行数)。"""
     spec = IMPORT_SPECS[kind]
     fields = [f for _, f, _, _ in spec["columns"]]
     placeholders = ",".join("?" * len(fields))
-    sql = (f"INSERT INTO {spec['table']} ({','.join(fields)}) VALUES ({placeholders}) "
-           f"ON CONFLICT(month, employee_name) DO UPDATE SET "
-           + ",".join(f"{f}=excluded.{f}" for f in fields if f not in ("month", "employee_name")))
+    if overwrite:
+        sql = (f"INSERT INTO {spec['table']} ({','.join(fields)}) VALUES ({placeholders}) "
+               f"ON CONFLICT(month, employee_name) DO UPDATE SET "
+               + ",".join(f"{f}=excluded.{f}" for f in fields
+                          if f not in ("month", "employee_name")))
+    else:
+        sql = (f"INSERT INTO {spec['table']} ({','.join(fields)}) VALUES ({placeholders}) "
+               "ON CONFLICT(month, employee_name) DO NOTHING")
+    saved = 0
     for r in rows:
-        db.execute(sql, [r[f] for f in fields])
+        cur = db.execute(sql, [r[f] for f in fields])
+        saved += 1 if cur.rowcount else 0
     db.commit()
-    return len(rows)
+    return saved, len(rows) - saved
 
 
 HEADER_FILL = PatternFill("solid", fgColor="4472C4")
@@ -206,28 +228,60 @@ def build_template(kind):
     return buf
 
 
-SALARY_EXPORT_COLUMNS = [
-    ("月份", "month"), ("员工姓名", "employee_name"), ("部门", "department"),
-    ("岗位", "position"), ("岗位职级", "grade"), ("岗位底薪", "base_salary"),
-    ("满勤奖", "full_bonus"), ("岗位绩效", "post_perf"), ("管理绩效", "mgmt_perf"),
-    ("奖励", "reward"), ("扣款", "deduction"), ("应发工资", "gross"),
-    ("异常提示", "flags"), ("状态", "status"),
-]
+# 文档 7.8：支持导出 工资明细表 / 财务发薪表 / 人事工资核对表 / 异常数据表
+SALARY_EXPORT_TYPES = {
+    "detail": {
+        "title": "工资明细表",
+        "columns": [
+            ("月份", "month"), ("员工姓名", "employee_name"), ("部门", "department"),
+            ("岗位", "position"), ("岗位职级", "grade"), ("岗位底薪", "base_salary"),
+            ("满勤奖", "full_bonus"), ("岗位绩效", "post_perf"), ("管理绩效", "mgmt_perf"),
+            ("奖励", "reward"), ("扣款", "deduction"), ("人工调整", "adjustment"),
+            ("调整原因", "adjustment_reason"), ("应发工资", "gross"),
+            ("异常提示", "flags"), ("状态", "status"),
+        ],
+    },
+    "payroll": {
+        "title": "财务发薪表",
+        "columns": [
+            ("月份", "month"), ("员工姓名", "employee_name"), ("部门", "department"),
+            ("岗位", "position"), ("应发工资", "gross"), ("状态", "status"),
+        ],
+    },
+    "hr": {
+        "title": "人事工资核对表",
+        "columns": [
+            ("月份", "month"), ("员工姓名", "employee_name"), ("部门", "department"),
+            ("岗位", "position"), ("岗位底薪", "base_salary"), ("满勤奖", "full_bonus"),
+            ("扣款", "deduction"), ("应发工资", "gross"), ("异常提示", "flags"),
+            ("状态", "status"),
+        ],
+    },
+    "abnormal": {
+        "title": "异常数据表",
+        "columns": [
+            ("月份", "month"), ("员工姓名", "employee_name"), ("部门", "department"),
+            ("岗位", "position"), ("应发工资", "gross"), ("异常提示", "flags"),
+            ("状态", "status"),
+        ],
+    },
+}
 
 
-def export_salary(results, title="工资表"):
-    """导出工资核算结果，返回 BytesIO。results 为 sqlite Row 列表。"""
+def export_salary(results, export_type="detail"):
+    """导出工资核算结果，返回 (BytesIO, 表名)。results 为 sqlite Row 列表。"""
+    spec = SALARY_EXPORT_TYPES[export_type]
     wb = Workbook()
     ws = wb.active
-    ws.title = title
-    ws.append([h for h, _ in SALARY_EXPORT_COLUMNS])
+    ws.title = spec["title"]
+    ws.append([h for h, _ in spec["columns"]])
     _style_header(ws)
     for r in results:
-        ws.append([r[f] for _, f in SALARY_EXPORT_COLUMNS])
+        ws.append([r[f] for _, f in spec["columns"]])
     buf = io.BytesIO()
     wb.save(buf)
     buf.seek(0)
-    return buf
+    return buf, spec["title"]
 
 
 ATTENDANCE_EXPORT_COLUMNS = [
