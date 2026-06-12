@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>工作台</h1>
+<form method="get" class="toolbar">
+  <label>月份 <input type="month" name="month" value="{{ month }}"></label>
+  <button type="submit">查看</button>
+</form>
+<div class="stats">
+  <div class="stat"><div class="value">{{ stats.employees }}</div><div class="label">在职员工数</div></div>
+  <div class="stat"><div class="value">{{ stats.results }}</div><div class="label">{{ month }} 已计算工资人数</div></div>
+  <div class="stat"><div class="value">{{ stats.flagged }}</div><div class="label">{{ month }} 异常待复核</div></div>
+  <div class="stat"><div class="value">{{ '%.2f' % stats.total_gross }}</div><div class="label">{{ month }} 应发工资合计（元）</div></div>
+</div>
+<div class="card">
+  <h2>操作指引</h2>
+  <ol class="muted">
+    <li>管理员维护员工信息与计算规则；</li>
+    <li>部门主管导入本部门 教管 / GPA管家 / 主管 绩效 Excel；</li>
+    <li>人事导入考勤 Excel；</li>
+    <li>在「工资结果」页选择月份执行计算，系统按
+        <strong>应发工资 = 岗位底薪 + 满勤奖 + 岗位绩效 + 管理绩效 + 奖励 − 扣款</strong> 自动核算；</li>
+    <li>财务复核后标记「已核算 / 已发放」，并可导出发薪工资表。</li>
+  </ol>
+</div>
+{% endblock %}

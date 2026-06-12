@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ spec.title }}导入</h1>
+<div class="card">
+  <p class="muted">
+    请使用模板格式上传 .xlsx 文件，第一行为表头，按表头名称识别列。
+    同一「月份 + 员工姓名」重复导入将覆盖原数据，可用于修正。
+  </p>
+  <div class="toolbar">
+    <a class="btn btn-secondary" href="{{ url_for('views.import_template', kind=kind) }}">下载导入模板</a>
+  </div>
+  <form method="post" enctype="multipart/form-data" class="toolbar">
+    <input type="file" name="file" accept=".xlsx,.xlsm" required>
+    <button type="submit">上传并导入</button>
+  </form>
+  {% if result %}
+  <p>成功导入 <strong>{{ result.saved }}</strong> 行。</p>
+  {% if result.errors %}
+  <p>以下行存在错误，未导入：</p>
+  <ul class="error-list">
+    {% for e in result.errors %}<li>{{ e }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% endif %}
+</div>
+<div class="card">
+  <h2>字段说明</h2>
+  <table>
+    <tr><th>字段名</th><th>是否必填</th><th>类型</th></tr>
+    {% for header, field, ftype, required in spec.columns %}
+    <tr>
+      <td>{{ header }}</td>
+      <td>{{ '必填' if required else '可选' }}</td>
+      <td>{{ {'month':'月份(如2026-01)','str':'文本','num':'数值','pct':'百分比(如80%)','bool':'是/否'}[ftype] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

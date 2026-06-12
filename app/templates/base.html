@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}岗位工资绩效自动计算系统{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if g.user %}
+<nav class="topnav">
+  <span class="brand">岗位工资绩效自动计算系统</span>
+  <a href="{{ url_for('views.dashboard') }}">首页</a>
+  {% if g.user.role in ('admin', 'supervisor') %}
+    <a href="{{ url_for('views.employees') }}">员工管理</a>
+    <a href="{{ url_for('views.import_data', kind='jiaoguan') }}">教管绩效导入</a>
+    <a href="{{ url_for('views.import_data', kind='gpa') }}">GPA管家绩效导入</a>
+    <a href="{{ url_for('views.import_data', kind='supervisor') }}">主管绩效导入</a>
+  {% endif %}
+  {% if g.user.role in ('admin', 'hr') %}
+    <a href="{{ url_for('views.import_data', kind='attendance') }}">考勤导入</a>
+    <a href="{{ url_for('views.attendance_list') }}">考勤查询</a>
+  {% endif %}
+  <a href="{{ url_for('views.salary_list') }}">工资结果</a>
+  {% if g.user.role == 'admin' %}
+    <a href="{{ url_for('views.rules_config') }}">规则配置</a>
+    <a href="{{ url_for('auth.users') }}">账号管理</a>
+  {% endif %}
+  <span class="user-info">
+    {{ g.user.username }}（{{ ROLE_NAMES[g.user.role] }}{% if g.user.department %} · {{ g.user.department }}{% endif %}）
+    <a href="{{ url_for('auth.logout') }}">退出</a>
+  </span>
+</nav>
+{% endif %}
+<main class="container">
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      {% for m in messages %}<div class="flash">{{ m }}</div>{% endfor %}
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

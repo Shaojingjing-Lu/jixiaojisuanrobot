@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>考勤查询</h1>
+<form method="get" class="toolbar">
+  <label>月份 <input type="month" name="month" value="{{ month }}"></label>
+  <button type="submit">查询</button>
+  <a class="btn btn-secondary" href="{{ url_for('views.attendance_export', month=month) }}">导出考勤汇总</a>
+</form>
+<table>
+  <tr>
+    <th>员工姓名</th><th class="num">应出勤</th><th class="num">实际出勤</th>
+    <th class="num">迟到</th><th class="num">早退</th><th class="num">请假</th><th class="num">缺勤</th>
+    <th>满勤</th><th class="num">考勤扣款(导入)</th><th>备注</th>
+  </tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.employee_name }}</td>
+    <td class="num">{{ r.due_days }}</td><td class="num">{{ r.actual_days }}</td>
+    <td class="num">{{ r.late_count or 0 }}</td><td class="num">{{ r.early_count or 0 }}</td>
+    <td class="num">{{ r.leave_days or 0 }}</td><td class="num">{{ r.absent_days or 0 }}</td>
+    <td>{% if r.is_full %}<span class="tag tag-ok">满勤</span>{% else %}<span class="tag tag-warn">未满勤</span>{% endif %}</td>
+    <td class="num">{{ '%.2f' % r.deduction if r.deduction is not none else '自动计算' }}</td>
+    <td>{{ r.note }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="10" class="muted">{{ month }} 暂无考勤数据</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>员工信息管理</h1>
+<div class="toolbar">
+  {% if g.user.role == 'admin' %}<a class="btn" href="{{ url_for('views.employee_form') }}">新增员工</a>{% endif %}
+</div>
+<table>
+  <tr>
+    <th>姓名</th><th>员工编号</th><th>部门</th><th>岗位</th><th>岗位职级</th>
+    <th class="num">底薪</th><th class="num">满勤奖</th><th>入职日期</th><th>状态</th><th>备注</th>
+    {% if g.user.role == 'admin' %}<th>操作</th>{% endif %}
+  </tr>
+  {% for e in employees %}
+  <tr>
+    <td>{{ e.name }}</td><td>{{ e.emp_no }}</td><td>{{ e.department }}</td>
+    <td>{{ e.position }}</td><td>{{ e.grade }}</td>
+    <td class="num">{{ '%.2f' % e.base_salary }}</td>
+    <td class="num">{{ '%.2f' % e.full_attendance_bonus }}</td>
+    <td>{{ e.hire_date }}</td>
+    <td>{% if e.active %}<span class="tag tag-ok">在职</span>{% else %}<span class="tag tag-warn">离职</span>{% endif %}</td>
+    <td>{{ e.note }}</td>
+    {% if g.user.role == 'admin' %}
+    <td><a class="btn btn-sm btn-secondary" href="{{ url_for('views.employee_form', emp_id=e.id) }}">编辑</a></td>
+    {% endif %}
+  </tr>
+  {% else %}
+  <tr><td colspan="11" class="muted">暂无员工数据</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

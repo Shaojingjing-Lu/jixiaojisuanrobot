@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>工资明细：{{ row.employee_name }}（{{ row.month }}）</h1>
+<div class="card">
+  <p>
+    部门：{{ row.department }} ｜ 岗位：{{ row.position }} ｜ 职级：{{ row.grade }}
+    ｜ 状态：<span class="tag">{{ row.status }}</span>
+    ｜ 计算时间：{{ row.calculated_at }}
+  </p>
+  {% if row.flags %}<p><span class="tag tag-warn">异常提示</span> {{ row.flags }}</p>{% endif %}
+  <table>
+    <tr><th>项目</th><th class="num">金额（元）</th><th>计算说明</th></tr>
+    {% for line in lines %}
+    <tr>
+      <td>{{ line['项目'] }}</td>
+      <td class="num">{{ '%.2f' % line['金额'] }}</td>
+      <td class="muted">{{ line['说明'] }}</td>
+    </tr>
+    {% endfor %}
+    <tr>
+      <td><strong>应发工资</strong></td>
+      <td class="num"><strong>{{ '%.2f' % row.gross }}</strong></td>
+      <td class="muted">底薪 {{ '%.2f' % row.base_salary }} + 满勤奖 {{ '%.2f' % row.full_bonus }}
+        + 岗位绩效 {{ '%.2f' % row.post_perf }} + 管理绩效 {{ '%.2f' % row.mgmt_perf }}
+        + 奖励 {{ '%.2f' % row.reward }} − 扣款 {{ '%.2f' % row.deduction }}</td>
+    </tr>
+  </table>
+  <p><a class="btn btn-secondary" href="{{ url_for('views.salary_list', month=row.month) }}">返回列表</a></p>
+</div>
+{% endblock %}
