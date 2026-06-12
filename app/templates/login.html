@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card login-box">
+  <h1>岗位工资绩效自动计算系统</h1>
+  <form method="post">
+    <input name="username" placeholder="用户名" required autofocus>
+    <input name="password" type="password" placeholder="密码" required>
+    <button type="submit">登 录</button>
+  </form>
+  <p class="muted">初始管理员账号：admin / admin123（请登录后及时修改密码）</p>
+</div>
+{% endblock %}

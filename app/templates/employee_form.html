@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ '编辑员工' if emp else '新增员工' }}</h1>
+<div class="card">
+  <form method="post" class="form-grid">
+    <label>员工姓名 *<input name="name" required value="{{ emp.name if emp else '' }}"></label>
+    <label>员工编号<input name="emp_no" value="{{ emp.emp_no if emp else '' }}"></label>
+    <label>部门 *<input name="department" required placeholder="如：产品部 / GPA管理部" value="{{ emp.department if emp else '' }}"></label>
+    <label>岗位 *
+      <select name="position" id="position">
+        {% for p in positions %}<option value="{{ p }}" {{ 'selected' if emp and emp.position == p }}>{{ p }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>岗位职级
+      <select name="grade" id="grade">
+        {% for gr in grades %}<option value="{{ gr }}" {{ 'selected' if emp and emp.grade == gr }}>{{ gr }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>底薪（按岗位职级自动带出，可手动调整）
+      <input name="base_salary" id="base_salary" type="number" step="0.01" value="{{ emp.base_salary if emp else '' }}">
+    </label>
+    <label>满勤奖<input name="full_attendance_bonus" type="number" step="0.01"
+        value="{{ emp.full_attendance_bonus if emp else default_full_bonus }}"></label>
+    <label>入职日期<input name="hire_date" type="date" value="{{ emp.hire_date if emp else '' }}"></label>
+    <label>是否在职
+      <select name="active">
+        <option value="1" {{ 'selected' if not emp or emp.active }}>在职</option>
+        <option value="0" {{ 'selected' if emp and not emp.active }}>离职</option>
+      </select>
+    </label>
+    <label>备注<input name="note" value="{{ emp.note if emp else '' }}"></label>
+    <div><button type="submit">保存</button>
+      <a class="btn btn-secondary" href="{{ url_for('views.employees') }}">返回</a></div>
+  </form>
+</div>
+<script>
+const baseSalaryMap = {{ base_salary_map | tojson }};
+const positionEl = document.getElementById('position');
+const gradeEl = document.getElementById('grade');
+const salaryEl = document.getElementById('base_salary');
+function autofill() {
+  const map = baseSalaryMap[positionEl.value] || {};
+  if (map[gradeEl.value] !== undefined) salaryEl.value = map[gradeEl.value];
+}
+positionEl.addEventListener('change', autofill);
+gradeEl.addEventListener('change', autofill);
+if (!salaryEl.value) autofill();
+</script>
+{% endblock %}

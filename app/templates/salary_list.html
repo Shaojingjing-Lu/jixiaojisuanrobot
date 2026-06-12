@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>工资计算结果</h1>
+<div class="toolbar">
+  <form method="get" class="toolbar" style="margin:0">
+    <label>月份 <input type="month" name="month" value="{{ month }}"></label>
+    <label>岗位
+      <select name="position">
+        <option value="">全部</option>
+        {% for p in positions %}<option value="{{ p }}" {{ 'selected' if position == p }}>{{ p }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit">查询</button>
+  </form>
+  {% if g.user.role in ('admin', 'supervisor') %}
+  <form method="post" action="{{ url_for('views.salary_calculate') }}"
+        onsubmit="return confirm('将按当前规则计算 {{ month }} 在职员工工资，待复核结果会被覆盖（已确认记录自动跳过），确认执行？')">
+    <input type="hidden" name="month" value="{{ month }}">
+    <input type="hidden" name="position" value="{{ position }}">
+    <button type="submit">开始计算</button>
+  </form>
+  {% endif %}
+  <span>导出：</span>
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('views.salary_export', month=month, position=position, type='detail') }}">工资明细表</a>
+  {% if g.user.role in ('admin', 'finance') %}
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('views.salary_export', month=month, position=position, type='payroll') }}">财务发薪表</a>
+  {% endif %}
+  {% if g.user.role in ('admin', 'hr') %}
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('views.salary_export', month=month, position=position, type='hr') }}">人事核对表</a>
+  {% endif %}
+  <a class="btn btn-secondary btn-sm" href="{{ url_for('views.salary_export', month=month, position=position, type='abnormal') }}">异常数据表</a>
+</div>
+
+<form method="post" action="{{ url_for('views.salary_mark') }}">
+<input type="hidden" name="month" value="{{ month }}">
+<table>
+  <tr>
+    {% if markable %}<th></th>{% endif %}
+    <th>姓名</th><th>部门</th><th>岗位</th><th>职级</th>
+    <th class="num">底薪</th><th class="num">满勤奖</th><th class="num">岗位绩效</th>
+    <th class="num">管理绩效</th><th class="num">奖励</th><th class="num">扣款</th>
+    <th class="num">调整</th><th class="num">应发工资</th><th>异常</th><th>状态</th><th></th>
+  </tr>
+  {% for r in rows %}
+  <tr>
+    {% if markable %}
+    <td><input type="checkbox" name="result_id" value="{{ r.id }}"></td>
+    {% endif %}
+    <td>{{ r.employee_name }}</td><td>{{ r.department }}</td>
+    <td>{{ r.position }}</td><td>{{ r.grade }}</td>
+    <td class="num">{{ '%.2f' % r.base_salary }}</td>
+    <td class="num">{{ '%.2f' % r.full_bonus }}</td>
+    <td class="num">{{ '%.2f' % r.post_perf }}</td>
+    <td class="num">{{ '%.2f' % r.mgmt_perf }}</td>
+    <td class="num">{{ '%.2f' % r.reward }}</td>
+    <td class="num">{{ '%.2f' % r.deduction }}</td>
+    <td class="num">{{ '%.2f' % r.adjustment }}</td>
+    <td class="num"><strong>{{ '%.2f' % r.gross }}</strong></td>
+    <td>{% if r.flags %}<span class="tag tag-warn" title="{{ r.flags }}">异常</span>{% endif %}</td>
+    <td><span class="tag {{ 'tag-ok' if r.status == '已发放' }}">{{ r.status }}</span></td>
+    <td><a class="btn btn-sm btn-secondary" href="{{ url_for('views.salary_detail', result_id=r.id) }}">明细/复核</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="16" class="muted">{{ month }} 暂无工资结果，请先导入数据并执行计算</td></tr>
+  {% endfor %}
+  {% if rows %}
+  <tr>
+    <td colspan="{{ 12 if markable else 11 }}" class="num"><strong>应发合计</strong></td>
+    <td class="num"><strong>{{ '%.2f' % total }}</strong></td>
+    <td colspan="3"></td>
+  </tr>
+  {% endif %}
+</table>
+{% if markable and rows %}
+<div class="toolbar" style="margin-top:12px">
+  <span>勾选记录标记为：</span>
+  <select name="status">
+    {% for s in markable %}<option value="{{ s }}">{{ '解锁(待复核)' if s == '待复核' else s }}</option>{% endfor %}
+  </select>
+  <button type="submit">标记</button>
+</div>
+{% endif %}
+</form>
+{% endblock %}

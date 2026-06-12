@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>绩效计算规则配置</h1>
+<div class="card">
+  <p class="muted">
+    通用公式：应发工资 = 岗位底薪 + 满勤奖 + 岗位绩效 + 管理绩效 + 奖励 − 扣款。
+    以下 JSON 为各岗位提成率、单价、阶梯与达标线配置，保存后需重新执行工资计算才会生效。
+    比例类参数以小数表示（如 0.02 = 2%）。
+  </p>
+  <form method="post">
+    <textarea name="rules_json" rows="32">{{ rules_json }}</textarea>
+    <p><button type="submit">保存规则</button></p>
+  </form>
+</div>
+<div class="card">
+  <h2>系统默认规则（参考）</h2>
+  <textarea rows="16" readonly>{{ default_json }}</textarea>
+</div>
+{% endblock %}

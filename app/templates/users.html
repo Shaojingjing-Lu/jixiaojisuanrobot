@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>账号管理</h1>
+<div class="card">
+  <h2>创建账号</h2>
+  <form method="post" action="{{ url_for('auth.create_user') }}" class="toolbar">
+    <input name="username" placeholder="用户名" required>
+    <input name="password" type="password" placeholder="密码" required>
+    <select name="role">
+      {% for key, name in roles.items() %}<option value="{{ key }}">{{ name }}</option>{% endfor %}
+    </select>
+    <input name="department" placeholder="所属部门（主管必填）">
+    <button type="submit">创建</button>
+  </form>
+</div>
+<table>
+  <tr><th>用户名</th><th>角色</th><th>所属部门</th><th>状态</th><th>创建时间</th><th>操作</th></tr>
+  {% for u in users %}
+  <tr>
+    <td>{{ u.username }}</td>
+    <td>{{ roles.get(u.role, u.role) }}</td>
+    <td>{{ u.department }}</td>
+    <td>{% if u.status == '启用' %}<span class="tag tag-ok">启用</span>{% else %}<span class="tag tag-warn">停用</span>{% endif %}</td>
+    <td>{{ u.created_at }}</td>
+    <td>
+      <form method="post" action="{{ url_for('auth.toggle_user', user_id=u.id) }}" style="display:inline">
+        <button class="btn-sm btn-secondary" type="submit">{{ '停用' if u.status == '启用' else '启用' }}</button>
+      </form>
+      <form method="post" action="{{ url_for('auth.reset_password', user_id=u.id) }}" style="display:inline">
+        <input name="password" type="password" placeholder="新密码" style="width:110px" class="btn-sm">
+        <button class="btn-sm btn-secondary" type="submit">重置密码</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

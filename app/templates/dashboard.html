@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>工作台</h1>
+<form method="get" class="toolbar">
+  <label>月份 <input type="month" name="month" value="{{ month }}"></label>
+  <button type="submit">查看</button>
+</form>
+<div class="stats">
+  <div class="stat"><div class="value">{{ stats.imported }}</div><div class="label">{{ month }} 已导入绩效数据人数</div></div>
+  <div class="stat"><div class="value">{{ stats.not_imported }}</div><div class="label">{{ month }} 未导入绩效数据人数</div></div>
+  <div class="stat"><div class="value">{{ '%.2f' % stats.total_gross }}</div><div class="label">{{ month }} 工资总额（元）</div></div>
+  <div class="stat"><div class="value">{{ '%.2f' % stats.total_perf }}</div><div class="label">{{ month }} 绩效总额（元）</div></div>
+  <div class="stat"><div class="value">{{ stats.flagged }}</div><div class="label">{{ month }} 异常数据数量</div></div>
+  <div class="stat"><div class="value">{{ stats.pending }}</div><div class="label">{{ month }} 待复核工资数量</div></div>
+</div>
+<div class="card">
+  <h2>操作指引</h2>
+  <ol class="muted">
+    <li>管理员维护员工信息与计算规则；</li>
+    <li>部门主管导入本部门 教管 / GPA管家 / 主管 绩效 Excel（上传后预览确认）；</li>
+    <li>人事导入考勤 Excel；</li>
+    <li>在「工资结果」页选择月份执行计算，系统按
+        <strong>应发工资 = 岗位底薪 + 满勤奖 + 岗位绩效 + 管理绩效 + 奖励 − 扣款</strong> 自动核算；</li>
+    <li>主管在明细页复核（可手动调整金额并填写原因）后标记「已复核」；</li>
+    <li>财务标记「已核算 / 已发放」，导出发薪表。已确认记录锁定，仅管理员可解锁。</li>
+  </ol>
+</div>
+{% endblock %}
