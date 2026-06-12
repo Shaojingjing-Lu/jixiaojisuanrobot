@@ -1,0 +1,12 @@
+[project]
+name = "jixiaojisuanrobot"
+version = "1.0.0"
+description = "岗位工资绩效自动计算系统"
+requires-python = ">=3.9"
+dependencies = [
+    "flask>=3.0",
+    "openpyxl>=3.1",
+]
+
+[tool.vercel]
+entrypoint = "run:app"
